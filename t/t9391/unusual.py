@@ -34,7 +34,8 @@ def track_everything(obj, *_ignored):
     # The creation of myblob should cause objects in stream to get their ids
     # increased by 1; this shouldn't be depended upon as API by external
     # projects, I'm just verifying an invariant of the current code.
-    assert fr._IDS._reverse_translation[obj.id] == [obj.id - 1]
+    if not fr._IDS._reverse_translation[obj.id] == [obj.id - 1]:
+      raise AssertionError
 
 def handle_progress(progress):
   print(b"Decipher this: "+bytes(reversed(progress.message)))
@@ -52,7 +53,8 @@ compare = b"Blob:\n  blob\n  mark :1\n  data %d\n  %s" % (len(mystr), mystr)
 # debugging git-filter-repo; it is NOT something external folks should depend
 # upon.
 myblob = fr.Blob(mystr)
-assert bytes(myblob) == compare
+if not bytes(myblob) == compare:
+    raise AssertionError
 # Everyone should be using RepoFilter objects, not FastExportParser.  But for
 # testing purposes...
 parser = fr.FastExportParser(blob_callback   = track_everything,
@@ -67,7 +69,8 @@ parser.run(input = sys.stdin.detach(),
 # DO NOT depend upon or use _IDS directly you external script writers.  I'm
 # only testing here for code coverage; the capacity exists to help debug
 # git-filter-repo itself, not for external folks to use.
-assert str(fr._IDS).startswith("Current count: 5")
+if not str(fr._IDS).startswith("Current count: 5"):
+    raise AssertionError
 print("Found {} blobs/commits and {} other objects"
       .format(total_objects['common'], total_objects['uncommon']))
 
@@ -113,7 +116,8 @@ def look_for_reset(obj, metadata):
   print("Processing {}".format(obj))
   counts[type(obj)] += 1
   if type(obj) == fr.Reset:
-    assert obj.ref == b'refs/heads/B'
+    if not obj.ref == b'refs/heads/B':
+      raise AssertionError
 
 # Use all kinds of internals that external scripts should NOT use and which
 # are likely to break in the future, just to verify a few invariants...
@@ -128,4 +132,4 @@ filter._input = stream
 filter._setup_output()
 filter._sanity_checks_handled = True
 filter.run()
-assert counts == collections.Counter({fr.Blob: 1, fr.Commit: 3, fr.Reset: 1})
+if counts != collections.Counter({fr.Blob: 1, fr.Commit: 3, fr.Reset: 1}): raise AssertionError
